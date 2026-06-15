@@ -1,12 +1,8 @@
 import { X, ArrowRight, FilePlus, Trash2, Upload, CheckCircle } from 'lucide-react';
-import type { FieldChange, ContractRecord, AttachmentFile } from '@/types/employee';
+import { usePendingChanges } from '@/hooks/usePendingChanges';
 
 interface ChangeListDrawerProps {
   open: boolean;
-  fieldChanges: FieldChange[];
-  newContracts: ContractRecord[];
-  deletedAttachmentIds: string[];
-  pendingUploads: AttachmentFile[];
   isSaving: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -14,21 +10,15 @@ interface ChangeListDrawerProps {
 
 export function ChangeListDrawer({
   open,
-  fieldChanges,
-  newContracts,
-  deletedAttachmentIds,
-  pendingUploads,
   isSaving,
   onClose,
   onConfirm,
 }: ChangeListDrawerProps) {
   if (!open) return null;
 
-  const totalCount =
-    fieldChanges.length +
-    newContracts.length +
-    deletedAttachmentIds.length +
-    pendingUploads.length;
+  const pending = usePendingChanges();
+  const totalCount = pending.totalCount;
+  const { fieldChanges, newContracts, deletedAttachmentIds, pendingUploads } = pending.details;
 
   return (
     <div className="fixed inset-0 z-[80]">

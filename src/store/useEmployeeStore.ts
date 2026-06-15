@@ -37,6 +37,13 @@ interface EmployeeState {
     key: K,
     value: EmployeeWorkInfo[K]
   ) => void;
+  _applyFieldUpdate: <S extends 'basic' | 'work'>(
+    section: S,
+    key: string,
+    value: S extends 'basic'
+      ? EmployeeBasicInfo[keyof EmployeeBasicInfo]
+      : EmployeeWorkInfo[keyof EmployeeWorkInfo]
+  ) => void;
   addContract: (contract: Omit<ContractRecord, 'id'>) => void;
   deleteAttachment: (id: string) => void;
   addAttachment: (attachment: Omit<AttachmentFile, 'id'>) => void;
@@ -102,39 +109,35 @@ export const useEmployeeStore = create<EmployeeState>((set, get) => ({
   setPermission: (permission) => set({ permission }),
 
   updateBasicField: (key, value) => {
-    const { profile, originalProfile, fieldChanges } = get();
-    if (!profile || !originalProfile) return;
-
-    const newBasic = { ...profile.basic, [key]: value };
-    const newProfile = { ...profile, basic: newBasic };
-
-    const fieldKey = `basic.${String(key)}`;
-    const label = BASIC_FIELD_LABELS[fieldKey] || String(key);
-    const originalValue = String(originalProfile.basic[key] ?? '');
-    const newValue = String(value ?? '');
-
-    let newChanges = fieldChanges.filter((c) => c.fieldKey !== fieldKey);
-    if (originalValue !== newValue) {
-      newChanges = [
-        ...newChanges,
-        { fieldKey, label, oldValue: originalValue, newValue },
-      ];
-    }
-
-    set({ profile: newProfile, fieldChanges: newChanges });
+    const state = get();
+    state._applyFieldUpdate('basic', String(key), value);
   },
 
   updateWorkField: (key, value) => {
+    const state = get();
+    state._applyFieldUpdate('work', String(key), value);
+  },
+
+  _applyFieldUpdate: <S extends 'basic' | 'work'>(
+    section: S,
+    key: string,
+    value: S extends 'basic'
+      ? EmployeeBasicInfo[keyof EmployeeBasicInfo]
+      : EmployeeWorkInfo[keyof EmployeeWorkInfo]
+  ) => {
     const { profile, originalProfile, fieldChanges } = get();
     if (!profile || !originalProfile) return;
 
-    const newWork = { ...profile.work, [key]: value };
-    const newProfile = { ...profile, work: newWork };
-
-    const fieldKey = `work.${String(key)}`;
-    const label = WORK_FIELD_LABELS[fieldKey] || String(key);
-    const originalValue = String(originalProfile.work[key] ?? '');
+    const labels = section === 'basic' ? BASIC_FIELD_LABELS : WORK_FIELD_LABELS;
+    const fieldKey = `${section}.${key}`;
+    const label = labels[fieldKey] || key;
+    const originalValue = String(
+      (originalProfile[section] as unknown as Record<string, unknown>)[key] ?? ''
+    );
     const newValue = String(value ?? '');
+
+    const newSectionData = { ...profile[section], [key]: value };
+    const newProfile = { ...profile, [section]: newSectionData };
 
     let newChanges = fieldChanges.filter((c) => c.fieldKey !== fieldKey);
     if (originalValue !== newValue) {

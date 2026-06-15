@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useEmployeeStore } from '@/store/useEmployeeStore';
 import { useToast } from '@/hooks/useToast';
 import { useDirtyCheck } from '@/hooks/useDirtyCheck';
+import { usePendingChanges } from '@/hooks/usePendingChanges';
 import { ActionBar } from '@/components/common/ActionBar';
 import { TabContainer } from '@/components/common/TabContainer';
 import { Toast } from '@/components/common/Toast';
@@ -32,18 +33,15 @@ export default function EmployeeProfilePage() {
   const cancelEdit = useEmployeeStore((s) => s.cancelEdit);
   const setError = useEmployeeStore((s) => s.setError);
   const clearError = useEmployeeStore((s) => s.clearError);
-  const hasUnsavedChanges = useEmployeeStore((s) => s.hasUnsavedChanges());
-  const fieldChanges = useEmployeeStore((s) => s.fieldChanges);
-  const newContracts = useEmployeeStore((s) => s.newContracts);
-  const deletedAttachmentIds = useEmployeeStore((s) => s.deletedAttachmentIds);
-  const pendingAttachmentUploads = useEmployeeStore((s) => s.pendingAttachmentUploads);
+
+  const pending = usePendingChanges();
 
   const { toasts, removeToast, success, error: showError } = useToast();
 
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [showChangeDrawer, setShowChangeDrawer] = useState(false);
 
-  useDirtyCheck(isEditMode && hasUnsavedChanges);
+  useDirtyCheck(isEditMode && pending.hasUnsaved);
 
   useEffect(() => {
     loadProfile(employeeId);
@@ -59,12 +57,7 @@ export default function EmployeeProfilePage() {
   };
 
   const handleSaveRequest = () => {
-    const total =
-      fieldChanges.length +
-      newContracts.length +
-      deletedAttachmentIds.length +
-      pendingAttachmentUploads.length;
-    if (total === 0) {
+    if (pending.totalCount === 0) {
       showError('暂无可保存的变更');
       return;
     }
@@ -82,7 +75,7 @@ export default function EmployeeProfilePage() {
   };
 
   const handleCancelRequest = () => {
-    if (hasUnsavedChanges) {
+    if (pending.hasUnsaved) {
       setShowCancelConfirm(true);
     } else {
       cancelEdit();
@@ -162,10 +155,6 @@ export default function EmployeeProfilePage() {
 
       <ChangeListDrawer
         open={showChangeDrawer}
-        fieldChanges={fieldChanges}
-        newContracts={newContracts}
-        deletedAttachmentIds={deletedAttachmentIds}
-        pendingUploads={pendingAttachmentUploads}
         isSaving={isSaving}
         onClose={() => !isSaving && setShowChangeDrawer(false)}
         onConfirm={handleConfirmSave}

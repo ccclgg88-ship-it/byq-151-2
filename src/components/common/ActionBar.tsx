@@ -1,6 +1,7 @@
 import { ChevronLeft, PencilLine, Save, XCircle, Printer, Shield, Eye, FileEdit, BadgeCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEmployeeStore } from '@/store/useEmployeeStore';
+import { usePendingChanges } from '@/hooks/usePendingChanges';
 
 interface ActionBarProps {
   employeeId: string;
@@ -14,12 +15,10 @@ export function ActionBar({ employeeId, onEdit, onSave, onCancel }: ActionBarPro
   const profile = useEmployeeStore((s) => s.profile);
   const isEditMode = useEmployeeStore((s) => s.isEditMode);
   const permission = useEmployeeStore((s) => s.permission);
-  const fieldChangesCount = useEmployeeStore((s) => s.fieldChanges.length);
-  const newContractsCount = useEmployeeStore((s) => s.newContracts.length);
-  const deletedCount = useEmployeeStore((s) => s.deletedAttachmentIds.length);
   const isSaving = useEmployeeStore((s) => s.isSaving);
 
-  const totalChanges = fieldChangesCount + newContractsCount + deletedCount;
+  const pending = usePendingChanges();
+  const totalChanges = pending.actionBarTotal;
   const forceReadonly = !permission.canEdit;
 
   const handlePrint = () => {
